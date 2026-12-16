@@ -1,12 +1,13 @@
 import time
 
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_pinecone import PineconeVectorStore
+from langchain_pinecone import PineconeEmbeddings, PineconeVectorStore
 from pinecone import Pinecone, ServerlessSpec
 
 from app.core.config import get_settings
 
 settings = get_settings()
+
+DIMENSION = 1024
 
 _embeddings = None
 _vectorstore = None
@@ -15,9 +16,9 @@ _vectorstore = None
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
-        _embeddings = HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",
-            encode_kwargs={"normalize_embeddings": True},
+        _embeddings = PineconeEmbeddings(
+            model="multilingual-e5-large",
+            pinecone_api_key=settings.pinecone_api_key,
         )
     return _embeddings
 
@@ -30,7 +31,7 @@ def ensure_index():
     name = settings.pinecone_index_name
 
     if name in [x["name"] for x in pc.list_indexes()]:
-        if pc.describe_index(name).dimension != 384:
+        if pc.describe_index(name).dimension != DIMENSION:
             pc.delete_index(name=name)
             while name in [x["name"] for x in pc.list_indexes()]:
                 time.sleep(1)
@@ -38,7 +39,7 @@ def ensure_index():
     if name not in [x["name"] for x in pc.list_indexes()]:
         pc.create_index(
             name=name,
-            dimension=384,
+            dimension=DIMENSION,
             metric="cosine",
             spec=ServerlessSpec(cloud="aws", region="us-east-1"),
         )
