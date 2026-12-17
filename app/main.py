@@ -1,7 +1,7 @@
 
 import os
-_k = os.getenv("GROQ_API_KEY", "")
-print("GROQ CHECK:", len(_k), _k.startswith("gsk_"), _k != _k.strip(), flush=True)
+
+
 
 from pathlib import Path
 from fastapi import FastAPI, Request
